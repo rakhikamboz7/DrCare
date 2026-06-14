@@ -12,7 +12,6 @@ const SymptomChecker = () => {
   const [formData, setFormData] = useState({ name: "", phone: "", age: "", location: "" });
   const [loading, setLoading] = useState(false);          
   const [followLoading, setFollowLoading] = useState(false); 
-  const [diagnosis, setDiagnosis] = useState([]);
   const [followUp, setFollowUp] = useState("");
   const [conversation, setConversation] = useState([]);
   const [followUpReply, setFollowUpReply] = useState("");
@@ -83,7 +82,7 @@ const SymptomChecker = () => {
       setConversation(newConversation);
       setFollowUp("");
 
-      if (data.final && /doctor|remedy|specialist/i.test(followUpReply)) {
+      if (data.final) {
         setFinalSuggestion(data);
         const userInputMsgs = updatedHistory.filter((msg) => msg.role === "user");
         const symptoms = userInputMsgs.at(0)?.message || "N/A";
@@ -121,20 +120,23 @@ const SymptomChecker = () => {
       console.error("Follow-up failed:", err);
       toast.error("Follow-up failed");
     } finally {
-      setFollowLoading(false); // NEW: stop loader
+      setFollowLoading(false); 
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!query.trim()) {
-      toast.warn("Please describe your symptoms.");
+      toast.error("Please describe your symptoms.");
       return;
     }
     setLoading(true);
 
     const data = new FormData();
     data.append("query", query);
+    if (userPhone) data.append("phone", userPhone);
+    const userId = localStorage.getItem("user_id") || "guest";
+    data.append("user_id", userId);
 
     try {
       const res = await fetch(`${API}/symptom-check`, {
@@ -229,7 +231,7 @@ const SymptomChecker = () => {
 
   const bookAppointment = async () => {
     if (!formData.name || !formData.phone || !selectedSlot) {
-      toast.warn("Please fill in all the required fields.");
+      toast.error("Please fill in all the required fields.");
       return;
     }
 

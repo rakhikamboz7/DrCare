@@ -10,6 +10,7 @@ from dateparser import parse
 from dateparser.search import search_dates
 from dotenv import load_dotenv
 import os
+from config import get_gemini_api_keys
 report_collection = None  # For full_conversation
 med_collection = None  
 doctor_collection=None
@@ -17,18 +18,14 @@ appointment_collection=None
 
 load_dotenv()
 
-API_KEYS = [
-    os.getenv("GEMINI_API_KEY1"),
-    os.getenv("GEMINI_API_KEY2"),
-    os.getenv("GEMINI_API_KEY3"),
-    os.getenv("GEMINI_API_KEY4"),
-    os.getenv("GEMINI_API_KEY5"),
-]
+API_KEYS = get_gemini_api_keys()
 current_index = 0
 
 def configure_genai():
     """Set the current API key for genai."""
     global current_index
+    if not API_KEYS:
+        raise RuntimeError("Set GEMINI_API_KEY or GEMINI_API_KEY1 in App/.env.")
     genai.configure(api_key=API_KEYS[current_index])
 
 def safe_gpt(prompt: str, role_prompt: str = "") -> str:

@@ -7,14 +7,25 @@ from dotenv import load_dotenv
 load_dotenv()
 
 firebase_api_key =os.getenv("FIREBASE_API_KEY")
-cred = credentials.Certificate("health-assistant-7fc4e-firebase-adminsdk-fbsvc-cbd7ba0d75.json")
+service_account_path = os.getenv(
+    "FIREBASE_ADMIN_CREDENTIALS",
+    "health-assistant-7fc4e-firebase-adminsdk-fbsvc-cbd7ba0d75.json",
+)
+
+if not os.path.exists(service_account_path):
+    raise FileNotFoundError(
+        "Firebase admin credentials are missing. Add the service account JSON "
+        "to App/ or set FIREBASE_ADMIN_CREDENTIALS in App/.env."
+    )
+
+cred = credentials.Certificate(service_account_path)
 firebase_admin.initialize_app(cred)
 db = firestore.client()
 
 
 
 def signup_user(name, email, password,role, phone_number=None):
-    url = f"https://identitytoolkit.googleapis.com/v1/accounts:signUp?key={firebase_api_key}"
+    url = f"http://identitytoolkit.googleapis.com/v1/accounts:signUp?key={firebase_api_key}"
     payload={
         "email":email,
         "password":password,

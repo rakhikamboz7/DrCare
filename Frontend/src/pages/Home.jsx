@@ -192,11 +192,11 @@ const Home = () => {
       {/* Features Grid */}
 <section className="py-16 px-4 relative overflow-hidden">
   <div className="max-w-5xl mx-auto grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-6 place-items-center relative">
-    {features.map(({ title, desc, icon: Icon }, idx) => (
+    {features.map(({ title, desc, icon: FeatureIcon }, idx) => (
       <div key={idx} className="relative flex flex-col items-center group">
         {/* Circle Icon */}
         <div className="w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center rounded-full bg-gradient-to-tr from-pink-500 to-red-500 text-white shadow-lg transform transition-all duration-500 group-hover:scale-110">
-          <Icon className="w-10 h-10 sm:w-12 sm:h-12 text-white" />
+          <FeatureIcon className="w-10 h-10 sm:w-12 sm:h-12 text-white" />
         </div>
 
         {/* Title */}

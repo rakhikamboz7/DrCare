@@ -10,21 +10,18 @@ from models.umlsclient import (
 )
 from dotenv import load_dotenv
 import os
+from config import get_gemini_api_keys
 
 load_dotenv()
 
-API_KEYS = [
-  os.getenv("GEMINI_API_KEY1"),
-    os.getenv("GEMINI_API_KEY2"),
-    os.getenv("GEMINI_API_KEY3"),
-    os.getenv("GEMINI_API_KEY4"),
-    os.getenv("GEMINI_API_KEY5"),
-]
+API_KEYS = get_gemini_api_keys()
 current_index = 0
 
 def configure_genai():
     """Set the current API key for genai."""
     global current_index
+    if not API_KEYS:
+        raise RuntimeError("Set GEMINI_API_KEY or GEMINI_API_KEY1 in App/.env.")
     genai.configure(api_key=API_KEYS[current_index])
 
 def safe_gpt(prompt: str, role_prompt: str = "You are a rural health advisor. Give safe, simple advice in English only.") -> str:
@@ -151,7 +148,7 @@ graph.set_finish_point("follow_up")
 
 app = graph.compile()
 
-def create_router(doctor_collection):
+def create_router(doctor_collection, symptom_reports_collection):
     router=APIRouter()
     @router.post("/symptom-check")
     async def symptom_check(query:str=Form(...)):

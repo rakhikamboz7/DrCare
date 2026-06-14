@@ -20,24 +20,21 @@ from backroute.userpro import profile_router
 from backroute.health_agents import init_collections
 from agent.agentic import health_agent
 from backroute.langgraph_bookAppointment import book_app_graph,init_collect
+from config import get_gemini_api_keys
 import json
 load_dotenv()
 
 
 app=FastAPI()
 
-API_KEYS = [
-   os.getenv("GEMINI_API_KEY1"),
-    os.getenv("GEMINI_API_KEY2"),
-    os.getenv("GEMINI_API_KEY3"),
-    os.getenv("GEMINI_API_KEY4"),
-    os.getenv("GEMINI_API_KEY5"),
-]
+API_KEYS = get_gemini_api_keys()
 current_index = 0
 
 def configure_genai():
     """Set the current API key for genai."""
     global current_index
+    if not API_KEYS:
+        raise RuntimeError("Set GEMINI_API_KEY or GEMINI_API_KEY1 in App/.env.")
     genai.configure(api_key=API_KEYS[current_index])
 
 def safe_gpt(prompt: str, role_prompt: str = "") -> str:
@@ -59,35 +56,36 @@ def safe_gpt(prompt: str, role_prompt: str = "") -> str:
                 current_index = (current_index + 1) % len(API_KEYS)
                 attempts += 1
             else:
-                return f"⚠️ GPT error: {str(e)}"
+                return f"GPT error: {str(e)}"
     
-    return "⚠️ All API keys have reached their limits."
+    return "All API keys have reached their limits."
 
 
 # MongoDB setup
 mongo_url = os.getenv("MONGO_URL")
 client = MongoClient(mongo_url, tls=True)
 print(client.list_database_names())
-db = client["ruralbot"]
+db = client["drcare"]
 users_collection = db["users"]
+symptom_reports_collection = db["symptom_reports"]
 appointments_collection = db["appointments"]
 doctor_collection=db["doctors"]
 report_collection=db["symptom_reports"]
 med_collection=db["report"]
-chat_histroy=db["chat-hi"]
+chat_history_collection=db["chat-history"]
 
 init_collections(report_col=db["symptom_reports"],med_col=db["report"],doc_col=db["doctors"],appoint_col=db["appointments"])
 init_collect(doc_col=db["doctors"],appoint_col=db["appointments"])
  
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["https://dr-care-brown.vercel.app","http://localhost:5173","http://127.0.0.1:8000"],
+    allow_origins=["https://dr-care-brown.vercel.app","http://localhost:5173"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-app.include_router(create_router(doctor_collection))
+app.include_router(create_router(doctor_collection, symptom_reports_collection))
 app.include_router(profile_router(appointments_collection))
 
 
@@ -193,11 +191,11 @@ async def chat_agent(request: Request):
             response = response.get("output", str(response))
 
         # Find existing session for this phone
-        existing_chat = chat_histroy.find_one({"phone": phone}, sort=[("created_at", -1)])
+        existing_chat = chat_history_collection.find_one({"phone": phone}, sort=[("created_at", -1)])
 
         if existing_chat:
             # Append new messages
-            chat_histroy.update_one(
+            chat_history_collection.update_one(
                 {"_id": existing_chat["_id"]},
                 {"$push": {
                     "messages": {
@@ -210,7 +208,7 @@ async def chat_agent(request: Request):
             )
         else:
             # Create new session
-            chat_histroy.insert_one({
+            chat_history_collection.insert_one({
                 "phone": phone,
                 "messages": [
                     {"sender": "user", "text": user_query, "timestamp": datetime.now().isoformat()},
@@ -236,9 +234,9 @@ async def get_summary(
     role_prompt = """
 You are a health assistant. Summarize any medical report in **short, simple bullet points**.
 
-✅ Format:
+ Format:
 - Show test name clearly (e.g., Blood Glucose, CT Scan)
-- Highlight each result with ✅ Normal / ❗ Low / ⚠️ High
+- Highlight each result with Normal / ❗ Low / ⚠️ High
 - End with a one-line advice (non-prescriptive)
 
 Keep response under 5 lines. Use emojis.
@@ -246,7 +244,7 @@ Keep response under 5 lines. Use emojis.
 If report is unclear, say: "⚠️ Could not understand this report."
 """
     
-    summary=safe_gpt(question=ocr_text,role_prompt=role_prompt)
+    summary=safe_gpt(ocr_text, role_prompt=role_prompt)
     med_collection.insert_one({
         "phone": phone,
         "summary": summary,
@@ -449,7 +447,7 @@ def translate(text:str,dest:str="en")->str:
     return model.generate_content(prompt).text.strip()
 
 
-def safe_gpt(question: str, role_prompt: str ="you are a rural health advisor give advice to health related in friendly way.") -> str:
+def unsafe_single_key_gpt(question: str, role_prompt: str ="you are a rural health advisor give advice to health related in friendly way.") -> str:
     model = genai.GenerativeModel('models/gemini-2.5-flash')
     prompt = f"{role_prompt}\nQ: {question}"
     response = model.generate_content([prompt])
@@ -470,7 +468,7 @@ async def nearby_places(data:LocationInput):
 @app.get("/history")
 async def get_chat_history(phone: str):
     print(f"📞 Fetching history for phone: {phone}")
-    chats = list(chat_histroy.find({"phone": phone}).sort("created_at", -1))
+    chats = list(chat_history_collection.find({"phone": phone}).sort("created_at", -1))
 
     history = [
         {
@@ -485,7 +483,7 @@ async def get_chat_history(phone: str):
 @app.delete("/history/{chat_id}")
 async def delete_chat(chat_id: str):
     try:
-        result = chat_histroy.delete_one({"_id": ObjectId(chat_id)})
+        result = chat_history_collection.delete_one({"_id": ObjectId(chat_id)})
         if result.deleted_count == 1:
             return {"success": True}
         else:
@@ -520,7 +518,7 @@ async def ask(name: str = Form(...),
         upsert=True
     )
 
-    return {"message": "✅ Profile saved successfully"}
+    return {"message": "Profile saved successfully"}
     
 @app.get("/")
 def read_root():

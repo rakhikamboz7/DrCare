@@ -1,4 +1,31 @@
-from langgraph.graph import StateGraph
+try:
+    from langgraph.graph import StateGraph
+except Exception:
+    # Fallback minimal StateGraph stub for environments where langgraph isn't available
+    class StateGraph:
+        def __init__(self, _type=None):
+            self._nodes = {}
+            self._entry = None
+            self._finish = None
+
+        def add_node(self, name, func):
+            self._nodes[name] = func
+
+        def add_edge(self, src, dst):
+            # store simple edge (not used by stub)
+            pass
+
+        def add_conditional_edges(self, src, router, mapping):
+            pass
+
+        def set_entry_point(self, name):
+            self._entry = name
+
+        def set_finish_point(self, name):
+            self._finish = name
+
+        def compile(self):
+            return self
 from typing import TypedDict
 from datetime import datetime
 from utils.doctor_available import get_all_specializations,extract_doctor_name

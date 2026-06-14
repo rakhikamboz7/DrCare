@@ -5,9 +5,11 @@ import re
 import logging
 from pymongo import ASCENDING
 from pymongo.collection import Collection
+from datetime import datetime
 
 from dotenv import load_dotenv
 import os
+from config import get_gemini_api_keys
 
 from models.umlsclient import search_symptom, get_related_cuis, map_condition_to_specialist,fallback_map_condition_to_specialist
 router = APIRouter()
@@ -15,18 +17,14 @@ logger = logging.getLogger(__name__)
 
 load_dotenv()
 
-API_KEYS = [
-    os.getenv("GEMINI_API_KEY1"),
-    os.getenv("GEMINI_API_KEY2"),
-    os.getenv("GEMINI_API_KEY3"),
-    os.getenv("GEMINI_API_KEY4"),
-    os.getenv("GEMINI_API_KEY5"),
-]
+API_KEYS = get_gemini_api_keys()
 current_index = 0
 
 def configure_genai():
     """Set the current API key for genai."""
     global current_index
+    if not API_KEYS:
+        raise RuntimeError("Set GEMINI_API_KEY or GEMINI_API_KEY1 in App/.env.")
     genai.configure(api_key=API_KEYS[current_index])
 
 def safe_gpt(prompt: str, role_prompt: str = "You are a rural health advisor. Give safe, simple advice in English only.") -> str:
@@ -141,7 +139,7 @@ def apply_red_flag_advice(text: str) -> str:
     return "\n".join(messages)
 
 
-def create_router(doctor_collection: Collection):
+def create_router(doctor_collection: Collection, symptom_reports_collection: Collection = None):
     router = APIRouter()
 
     async def get_doctors_by_specialist(specialist: str):
@@ -149,7 +147,7 @@ def create_router(doctor_collection: Collection):
         return cursor.to_list(length=5)
 
     @router.post("/symptom-check")
-    async def symptom_check(query: str = Form(...)):
+    async def symptom_check(query: str = Form(...), phone: str = Form(None), user_id: str = Form(None)):
         print("query",query)
         rewritten = safe_gpt(
             f"Extract a clean clinical keyword from this user message: {query}",
@@ -219,6 +217,22 @@ def create_router(doctor_collection: Collection):
 
         if not follow_up:
             follow_up = "Can you tell me how long this has been happening?"
+
+        if symptom_reports_collection is not None and phone:
+            symptom_reports_collection.insert_one({
+                "user_id": user_id or "guest",
+                "phone": phone,
+                "date": datetime.now().isoformat(),
+                "symptoms": query,
+                "ai_suggestion": answer,
+                "specialist": specialist,
+                "suggested_tests": [],
+                "urgency": "Low",
+                "full_conversation": [
+                    {"role": "user", "message": query},
+                    {"role": "assistant", "message": answer},
+                ],
+            })
 
         return {
             "answer": answer,

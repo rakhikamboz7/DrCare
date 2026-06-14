@@ -1,4 +1,4 @@
-import React, { useEffect, useState, Fragment } from "react";
+import React, { useCallback, useEffect, useState, Fragment } from "react";
 import { Dialog, Transition } from "@headlessui/react";
 import toast from "react-hot-toast";
 import ExportPDF from "./ExportPDF";
@@ -14,7 +14,7 @@ const SymptomHistory = ({ userPhone }) => {
   const [reportToDelete, setReportToDelete] = useState(null);
 
   // Fetch reports
-  const fetchReports = async () => {
+  const fetchReports = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch(`${API}/get-reports`, {
@@ -30,11 +30,11 @@ const SymptomHistory = ({ userPhone }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [userPhone]);
 
   useEffect(() => {
     fetchReports();
-  }, [userPhone]);
+  }, [fetchReports]);
 
   const closeModal = () => setIsOpen(false);
   const openModal = (report) => {

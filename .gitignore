@@ -17,3 +17,5 @@ venv/
 *.pyd
 node_modules/
 App/node_modules/    
+*.vsix
+*firebase-adminsdk*.json

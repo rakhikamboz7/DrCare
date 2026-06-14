@@ -11,7 +11,7 @@ import {
   ChevronRight,
   GalleryHorizontalEnd,
 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 
 const userLinks = [
   { name: "Symptom Checker", icon: <Stethoscope />, path: "/symptom-checker" },

@@ -11,13 +11,6 @@ const Chat = ({ messages, setMessages }) => {
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedTime, setSelectedTime] = useState(null);
   const [bookingState, setBookingState] = useState({});
-  const [lastBotMessage, setLastBotMessage] = useState(null);
-
-  const speak = (text) => {
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = lang === "hi" ? "hi-IN" : "en-US";
-    window.speechSynthesis.speak(utterance);
-  };
 
   const handleSend = async (textOverride = null) => {
     const finalInput = textOverride !== null ? textOverride : input;
@@ -61,7 +54,6 @@ const Chat = ({ messages, setMessages }) => {
       setBookingState(data.state || {});
       const botMessage = { sender: "bot", text: ans };
       setMessages((prev) => [...prev, botMessage]);
-      setLastBotMessage(botMessage);
     } catch (err) {
       console.error("❌ API Error:", err);
       setMessages((prev) => [

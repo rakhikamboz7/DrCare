@@ -114,7 +114,8 @@ const DoctorLogin = () => {
         toast.error(data.message || "Login failed");
       }
     } catch (err) {
-      toast.error("Server error");
+      toast.error("Error logging in");
+      
     }
   };
 
