@@ -45,11 +45,7 @@ const HospitalLocator = () => {
           );
           const data = await res.json();
           setPlaces(data.places || []);
-        } catch (err) {
-<<<<<<< HEAD
-          console.error("Failed to fetch nearby hospitals:", err);
-=======
->>>>>>> 1fb7d0b378a599152153122ce5b6381e0f51a556
+        } catch (err) {         
           toast.error("Failed to fetch nearby hospitals.");
         }
         setLoading(false);
